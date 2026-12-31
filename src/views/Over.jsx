@@ -52,6 +52,7 @@ export const Sheet = ({ v, close }) => <div class="sheet">
     <div class="r"><span class="m" style="font-size: 15px">{v.text}</span><button class="lk" onClick={v.sync} disabled={v.busy}>Atualizar agora</button></div>{v.warn ? <p style="color: #FF9B8A">{v.warn}</p> : null}
     <div>{v.accs.map((c, k) => <Opt key={k} t={c.t} s={c.s} b={c.on ? 'Usando' : 'Fora'} on={c.on} tap={c.tap} />)}</div>
     <p class="m">O app só lê. Ele não consegue pagar, transferir nem fazer Pix. O saldo é de quando você abre o app, e cada gasto pode levar até 1 dia para chegar com o nome.</p>
+    <button class="b" onClick={v.other}>Copiar para outro aparelho</button>
     <button class="b" onClick={v.off} style={`background: ${v.sure ? '#FF9B8A' : 'transparent'}; color: ${v.sure ? '#0D1012' : '#FF9B8A'}`}>{v.offT}</button></> : <>
     <p class="m" style="font-size: 15px">São três passos, uma vez só. O app só lê: não consegue pagar nem fazer Pix.</p>
     <div class="stp3"><b class="mono">1</b><div class="col" style="gap: 8px"><p>Conecte seu banco no Pluggy Passport. Depois, em Acesso via API, toque em Criar acesso. Guarde o Client ID, o Client Secret e o itemId.</p><a class="b" href="https://passport.pluggy.ai/acesso-api" target="_blank" rel="noopener noreferrer">Abrir o Pluggy</a></div></div>

@@ -99,7 +99,8 @@ class App extends actions(engine(Component)) {
   // ---- banco ligado
   linkOpen() { if (TESTE) { this.say('Na versão de teste não dá para ligar o banco. No app instalado, sim.'); return; } if (!this.db.bank) this.put({ bank: { key: newKey() } }); this.setState({ toast: '', prev: null, sheet: { k: 'link' } }); }
   async copyKey() { try { await navigator.clipboard.writeText(this.db.bank.key); this.say('Código copiado'); } catch { this.say('Segure o dedo no código para copiar'); } }
-  async linkTo(t) { const url = cleanUrl(t); if (!url) { this.say('O endereço termina com workers.dev. Copie ele inteiro.'); return; } this.put({ bank: { ...this.db.bank, url } }); if (await this.sync(true)) this.setState({ sheet: { k: 'link' } }); }
+  async copyLink() { try { await navigator.clipboard.writeText(this.db.bank.url + '#' + this.db.bank.key); this.say('Copiado. Cole no passo 3 do outro aparelho.'); } catch { this.say('Não deu para copiar. Tente de novo.'); } }
+  async linkTo(t) { const [end, cod] = String(t || '').trim().split('#'), url = cleanUrl(end), key = /^[\w-]{24,200}$/.test(cod || '') ? cod : this.db.bank.key; if (!url) { this.say('O endereço termina com workers.dev. Copie ele inteiro.'); return; } this.setState({ linkUrl: null }); this.put({ bank: { ...this.db.bank, url, key } }); if (await this.sync(true)) this.setState({ sheet: { k: 'link' } }); }
   linkOff() { this.change({ bank: null }, 'Banco desligado. O que já entrou continua aqui.'); }
   linkAcc(id) { const b = this.db.bank, off = { ...(b.off || {}) }; if (off[id]) delete off[id]; else off[id] = 1; this.put({ bank: { ...b, off, rebase: true } }); this.sync(true, true); }
   // sozinho: ao abrir, no máximo a cada hora e meia. O saldo na hora tem limite por mês, então guardo uma parte para quando você tocar

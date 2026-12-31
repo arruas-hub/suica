@@ -6,7 +6,7 @@ export const Dinheiro = ({ v }) => <>
  <div class="wide">
   {v.set ? <section style="background: #161A1D; border-radius: 14px; overflow: hidden">
     <div class="col" style="padding: 8px 16px 0; gap: 10px">
-      <div class="r" style="font-size: 15px; color: #A9B3B8"><span>{v.mLabel}</span><button class="lk" onClick={v.setCash}>Acertar saldo</button></div>
+      <div class="r" style="font-size: 15px; color: #A9B3B8"><span>{v.mLabel}</span>{v.link.off ? <button class="lk" onClick={v.setCash}>Acertar saldo</button> : <button class="lk" onClick={v.link.go} disabled={v.link.busy}>Atualizar</button>}</div>
       <Px k="dSaldo" d={v.dSaldo} c="#FFD23F" />
       <p aria-live="polite" style="min-height: 44px">{v.mText}</p>
     </div>
@@ -14,6 +14,9 @@ export const Dinheiro = ({ v }) => <>
     <div class="mono" style="display: flex; justify-content: space-between; padding: 0 16px 10px; font-size: 13px; color: #A9B3B8"><span>hoje</span><span>{v.mEnd}</span></div>
     <button class="r" onClick={v.how} style="width: 100%; box-sizing: border-box; min-height: 52px; padding: 0 16px; border-top: 1px solid #2B3136"><span style="font-weight: 600">{v.perT}</span><I d="M10 6l6 6-6 6" s={20} c="#A9B3B8" /></button>
   </section> : <Card t="Comece pelo saldo"><p>Diga quanto você tem hoje, o que entra e o que precisa pagar. Eu calculo quanto dá para gastar por dia sem apertar no fim do mês.</p><button class="b" onClick={v.setCash} style="background: #FFD23F; color: #0D1012; min-height: 52px">Colocar meu saldo</button></Card>}
+  {v.link.gap ? <section class="c"><h2 class="t">{v.link.gap.t}</h2><p class="m" style="font-size: 15px">{v.link.gap.s}</p><button class="b" onClick={v.link.gap.tap} style="background: #FFD23F; color: #0D1012">{v.link.gap.act}</button></section> : null}
+  {v.link.err ? <section class="c"><p>{v.link.err}</p><button class="b" onClick={v.link.open}>Ver o banco</button></section> : null}
+  {v.link.off ? <Card t="Ligar meu banco"><p>O saldo aparece sozinho e os gastos chegam sem você anotar. É grátis e só de leitura.</p><button class="b" onClick={v.link.open}>Ver como ligar</button></Card> : null}
   <Card t={v.billsT} side={<Add t="Adicionar" tap={v.addBill} />} g={0}>{v.billsNone ? <p class="m" style="padding: 8px 0 4px">Nenhuma conta até lá. Aluguel, internet, luz: cadastre uma vez e ela volta todo mês.</p> : v.bills.map((b, k) => <Bill key={k} b={b} />)}</Card>
   <Card t="Entradas" side={<Add t="Adicionar" tap={v.addInc} />} g={0}>{v.incs.length ? v.incs.map((b, k) => <Bill key={k} b={b} />) : <p class="m" style="padding: 8px 0 4px">Bolsa, mesada, estágio: com a data da próxima entrada, o cálculo por dia fica certo.</p>}</Card>
   {v.week ? <Card t={v.week.t} late>{v.week.n ? <p>{v.week.n}</p> : null}<Bars l={v.week.bars} label={v.week.t} h={140} />{v.week.lim ? <p class="m">{v.week.lim}</p> : null}</Card> : null}
@@ -21,7 +24,7 @@ export const Dinheiro = ({ v }) => <>
  <div>
   <Card t={v.monthT + ': ' + v.monthTotal} side={<span style="display: flex; gap: 6px"><button class="p" onClick={v.prevM} aria-label="Mês anterior">‹</button>{v.nextM ? <button class="p" onClick={v.nextM} aria-label="Próximo mês">›</button> : null}</span>}>
     {v.cats.map((c) => <div key={c.name} class="col" style="gap: 5px"><div class="r"><span>{c.name}</span><span class="mono" style="font-weight: 600">{c.value}</span></div><Led w={c.w} c="#FFD23F" /></div>)}
-    <div style="border-top: 1px solid #2B3136; padding-top: 10px"><div class="r"><h3 class="t" style="font-size: 16px">Lançamentos</h3><Add t="Adicionar gasto" tap={v.addSpend} /></div>
+    <div style="border-top: 1px solid #2B3136; padding-top: 10px"><div class="r"><h3 class="t" style="font-size: 16px">Lançamentos</h3><Add t="Adicionar" tap={v.addSpend} /></div>
     {v.logs.map((x, k) => <Line key={k} t={x.title} s={x.sub} v={x.value} fg={x.fg} line={x.line} tap={x.tap} />)}{v.logsNone ? <p class="m" style="padding: 8px 0">Nada neste mês. No +, escreva “gastei 18 no almoço”.</p> : null}{v.more ? <button class="lk" onClick={v.showAll}>{v.more}</button> : null}</div>
     <div class="g2"><button class="b" onClick={v.addIns}>Entrou dinheiro</button><button class="b" onClick={v.bank}>Importar extrato</button></div>
   </Card>

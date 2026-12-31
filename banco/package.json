@@ -1,0 +1,18 @@
+{
+  "name": "suica-banco",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ponte só de leitura entre o app Suíça e o Pluggy",
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.177.0" },
+  "cloudflare": {
+    "bindings": {
+      "ORIGEM": { "description": "Endereço do app. Deixe como está." },
+      "CODIGO_DO_APP": { "description": "No app Suíça: Ajustes, Ligar meu banco, Copiar código. Cole aqui." },
+      "PLUGGY_CLIENT_ID": { "description": "O **Client ID** que aparece em [Acesso via API](https://passport.pluggy.ai/acesso-api)." },
+      "PLUGGY_CLIENT_SECRET": { "description": "O **Client Secret** da mesma página. Ele só aparece uma vez." },
+      "PLUGGY_ITENS": { "description": "O **itemId** do seu banco, na mesma página. Se tiver mais de um banco, separe por vírgula." }
+    }
+  }
+}

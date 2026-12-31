@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "suica-banco",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // sem registro dos pedidos: nada do seu extrato fica guardado no Cloudflare
+  "observability": { "enabled": false },
+  // só o seu app pode ler as respostas em um navegador
+  "vars": { "ORIGEM": "https://arruas-hub.github.io" }
+}

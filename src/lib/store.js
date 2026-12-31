@@ -4,7 +4,7 @@ export const V = 1;
 export const fresh = () => ({
   v: V, created: today(), setup: false, hideSetup: false, prefs: { hide: false, tips: {}, dayStudy: 120 }, pin: null, backup: null,
   term: { start: null, end: null, pass: 6, abs: 25, sem: null, of: null }, subs: [], off: {}, missed: {}, routines: [], items: [], logs: [],
-  hc: null, steps: [], docs: [], cash: null, cashAt: null, ins: [], spends: [], recs: [], moves: [], card: null, imported: {},
+  hc: null, steps: [], docs: [], cash: null, cashAt: null, ins: [], spends: [], recs: [], moves: [], card: null, imported: {}, bank: null,
   prof: null, week: [], hist: {}, wo: null, food: [], foods: [], menu: [[1, 1], [0, 0], [0, 2], [0, 3], [0, 4], [0, 0], [1, 1]], bought: {}, weights: [], aim: null, meas: {}, sleep: {},
   goals: [], skipped: {}, habits: [], weekOk: {}, timer: { sub: null, len: 25, left: 1500, end: null, item: null },
 });
@@ -39,8 +39,8 @@ export const wipe = async () => { clearTimeout(wait); last = null; try { localSt
 export const keep = async () => { try { return !!(navigator.storage && navigator.storage.persist && (await navigator.storage.persist())); } catch { return false; } };
 
 // ---- cópia em arquivo
-export const pack = (db, pics) => JSON.stringify({ app: 'suica', v: V, at: new Date().toISOString(), db: { ...db, pin: null }, fotos: pics || {} });
-export const unpack = (text) => { let q; try { q = JSON.parse(text); } catch { return null; } if (!isObj(q) || q.app !== 'suica') return null; const db = clean(q.db); return db ? { db: { ...db, pin: null }, fotos: isObj(q.fotos) ? Object.fromEntries(Object.entries(q.fotos).filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && typeof v === 'string' && v.startsWith('data:image/'))) : {}, at: q.at } : null; };
+export const pack = (db, pics) => JSON.stringify({ app: 'suica', v: V, at: new Date().toISOString(), db: { ...db, pin: null, bank: null }, fotos: pics || {} });
+export const unpack = (text) => { let q; try { q = JSON.parse(text); } catch { return null; } if (!isObj(q) || q.app !== 'suica') return null; const db = clean(q.db); return db ? { db: { ...db, pin: null, bank: null }, fotos: isObj(q.fotos) ? Object.fromEntries(Object.entries(q.fotos).filter(([k, v]) => /^\d{4}-\d{2}$/.test(k) && typeof v === 'string' && v.startsWith('data:image/'))) : {}, at: q.at } : null; };
 
 // ---- senha: só o resumo embaralhado fica guardado, nunca os números
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');

@@ -3,7 +3,7 @@ import { dn } from './dates.js';
 import { money, plain, cap, cents, uid } from './text.js';
 import { catOf } from './money.js';
 
-const tidy = (t) => { const s = String(t || '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); return cap((s === s.toUpperCase() ? s.toLowerCase() : s).slice(0, 60)) || 'Sem descrição'; };
+export const tidy = (t) => { const s = String(t || '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); return cap((s === s.toUpperCase() ? s.toLowerCase() : s).slice(0, 60)) || 'Sem descrição'; };
 const ofx = (text) => {
   const tag = (b, k) => { const q = new RegExp('<' + k + '>([^<\\r\\n]*)', 'i').exec(b); return q ? q[1].trim() : ''; };
   return [...text.matchAll(/<STMTTRN>([\s\S]*?)(?=<\/STMTTRN>|<STMTTRN>|<\/BANKTRANLIST>)/gi)].map(([, b]) => { const d = /^(\d{4})(\d{2})(\d{2})/.exec(tag(b, 'DTPOSTED')), v = money(tag(b, 'TRNAMT')); return d && v ? { day: dn(+d[1], d[2] - 1, +d[3]), value: v, title: tidy(tag(b, 'MEMO') || tag(b, 'NAME')), ref: tag(b, 'FITID') } : null; }).filter(Boolean);
@@ -24,7 +24,7 @@ const csv = (text) => {
   }).filter(Boolean); out.bill = bill; return out;
 };
 // pagar a fatura e guardar dinheiro não são gastos novos: vêm desmarcados
-const skipOf = (x) => { const t = plain(x.title); return /fatura|pag\w* (de |do |com )?(cartao|recebido)/.test(t) ? 'pagamento de fatura' : /\b(aplicacao|resgate|rdb|cdb|poupanca|cofrinho|caixinha)\b/.test(t) ? 'dinheiro guardado' : ''; };
+export const skipOf = (x) => { const t = plain(x.title); return /fatura|pag\w* (de |do |com )?(cartao|recebido)/.test(t) ? 'pagamento de fatura' : /\b(aplicacao|resgate|rdb|cdb|poupanca|cofrinho|caixinha)\b/.test(t) ? 'dinheiro guardado' : ''; };
 export const readBank = (text) => (/<OFX|<STMTTRN/i.test(text) ? ofx(text) : csv(text));
 export const refOf = (x) => (x.ref ? 'i' + x.ref : x.day + '|' + x.value + '|' + plain(x.title));
 // separa o que é novo do que você já anotou: mesmo valor, com até 2 dias de diferença

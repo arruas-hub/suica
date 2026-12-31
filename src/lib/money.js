@@ -3,7 +3,7 @@ import { cents, sum, plain } from './text.js';
 import { addMonths, ymd, dn, ymKey } from './dates.js';
 
 export const CATS = ['Alimentação', 'Transporte', 'Lazer', 'Material', 'Saúde', 'Casa', 'Roupas', 'Outros'];
-export const catOf = (t) => { const q = plain(t); return /almoco|cafe|jantar|lanche|restaurante|pizza|ifood|padaria|mercado|bandejao|cantina|acai|hamburguer|comida|sorvete|mc ?donald|supermerc|atacad/.test(q) ? 'Alimentação' : /uber|\b99|taxi|onibus|metro|gasolina|passe|trem|combust|posto|estacion|bilhete|passagem/.test(q) ? 'Transporte' : /xerox|livro|apostila|caderno|caneta|impress|papelaria/.test(q) ? 'Material' : /cinema|show|\bbar\b|festa|jogo|balada|cerveja|ingresso|steam|viagem/.test(q) ? 'Lazer' : /farmacia|remedio|consulta|dentista|drogaria|whey|creatina/.test(q) ? 'Saúde' : /aluguel|condominio|\bluz\b|energia|internet|\bagua\b|\bgas\b|limpeza|movel/.test(q) ? 'Casa' : /roupa|tenis|camisa|calca|renner|shein/.test(q) ? 'Roupas' : 'Outros'; };
+export const catOf = (t) => { const q = plain(t); return /almoco|cafe|jantar|lanche|restaurante|pizza|ifood|padaria|mercado|bandejao|cantina|acai|hamburguer|comida|sorvete|mc ?donald|supermerc|atacad|lanchonete|burger|bk brasil|subway|starbucks|rappi|carrefour|assai|pao de acucar|hortifruti|confeitaria|churrasc|sushi|doceria/.test(q) ? 'Alimentação' : /uber|\b99|taxi|onibus|metro|gasolina|passe|trem|combust|posto|estacion|bilhete|passagem|\bshell\b|ipiranga|petrobras|buser|blablacar|pedagio|\bsptrans\b/.test(q) ? 'Transporte' : /xerox|livro|apostila|caderno|caneta|impress|papelaria|livraria|kalunga|copiadora/.test(q) ? 'Material' : /cinema|show|\bbar\b|festa|jogo|balada|cerveja|ingresso|steam|viagem|cinemark|netflix|spotify|prime video|disney|playstation|nintendo|airbnb/.test(q) ? 'Lazer' : /farmacia|remedio|consulta|dentista|drogaria|whey|creatina|drogasil|droga raia|pague menos|smart ?fit|academia|hospital|laboratorio/.test(q) ? 'Saúde' : /aluguel|condominio|\bluz\b|energia|internet|\bagua\b|\bgas\b|limpeza|movel|\benel\b|sabesp|\bvivo\b|\bclaro\b|leroy/.test(q) ? 'Casa' : /roupa|tenis|camisa|calca|renner|shein|riachuelo|\bzara\b|\bc ?& ?a\b|centauro|\bnike\b|adidas/.test(q) ? 'Roupas' : 'Outros'; };
 
 // ---- saldo: o que você informou, mais o que entrou, menos o que saiu
 export const balance = (db) => cache(db, 'bal', () => {
@@ -27,11 +27,11 @@ export const outflows = (db, T, end) => cache(db, 'out' + T + '.' + end, () => [
   ...db.items.filter((i) => i.kind === 'event' && i.cost && i.paid == null && i.day > T && i.day <= end),
 ].sort((a, b) => a.day - b.day));
 export const money = (db, T) => cache(db, 'money' + T, () => {
-  const set = db.cash != null, bal = balance(db), u = until(db, T), days = Math.max(1, u.end - T), cashToday = cents(sum(db.spends.filter((x) => x.day === T && !x.card).map((x) => x.value)));
+  const set = db.cash != null, bal = balance(db), u = until(db, T), days = Math.max(1, u.end - T), gap = db.bank && db.bank.gap > 0 ? db.bank.gap : 0, cashToday = cents(gap + sum(db.spends.filter((x) => x.day === T && !x.card).map((x) => x.value)));
   const plans = outflows(db, T, u.end - 1), dues = new Set(plans.filter((i) => i.inv).map((i) => i.inv));
   // compra de hoje no cartão já aparece em "gasto hoje": sai da fatura para não contar duas vezes
   const cardToday = db.card ? cents(sum([...invoices(db).values()].filter((q) => dues.has(q.due)).flatMap((q) => q.list.filter(([x]) => x.day === T).map(([, v]) => v)))) : 0;
-  const committed = cents(total(plans) - cardToday), start = cents(bal + cashToday), avail = cents(start - committed), perDay = Math.max(0, Math.floor(avail / days)), spent = spentOn(db, T), planned = cents(sum(dayItems(db, T).filter((i) => i.kind === 'event' && i.cost && i.paid == null).map((i) => i.cost)));
+  const committed = cents(total(plans) - cardToday), start = cents(bal + cashToday), avail = cents(start - committed), perDay = Math.max(0, Math.floor(avail / days)), spent = cents(spentOn(db, T) + gap), planned = cents(sum(dayItems(db, T).filter((i) => i.kind === 'event' && i.cost && i.paid == null).map((i) => i.cost)));
   return { set, balance: bal, until: u, days, plans, committed, start, avail, perDay, spent, planned, left: cents(perDay - spent - planned), end: cents(bal - total(plans)) };
 });
 // saldo previsto no fim de um dia, só com o que já se sabe

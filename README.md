@@ -31,3 +31,11 @@ iPhone e iPad guardam dados separados. Para levar de um para o outro, use Ajuste
 - `src/views/`: o desenho das telas
 - `src/forms.js`: os formulários
 - `tools/icones.py`: refaz ícones e telas de abertura
+
+## Banco ligado
+
+A pasta `banco/` é um servidor pequeno para o Cloudflare (plano grátis). Ele guarda a chave do Pluggy, lê saldo e gastos e entrega só para quem tem o código do app. Nenhuma chave fica neste repositório. O passo a passo está no app: Ajustes, Banco, Ligar.
+
+- O app busca ao abrir, no máximo a cada hora e meia. O saldo na hora tem limite mensal imposto pelo banco.
+- `src/lib/link.js` encaixa os lançamentos sem repetir o que já foi anotado. `test/link.test.mjs` testa isso com um banco inventado.
+- A chave do Pluggy vence em 180 dias: gere outra no Passport e troque no Cloudflare.

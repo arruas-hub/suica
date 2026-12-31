@@ -33,6 +33,7 @@ export const rowsOf = (a, list, hot) => list.map((i) => {
 });
 const steps = (a) => { const { db } = a; return [['Semestre e matérias', db.subs.length > 0, () => a.setup(1)], ['Saldo, entradas e contas', db.cash != null, () => a.setup(3)], ['Treino e peso', !!db.prof, () => a.setup(4)]]; };
 
+const linkGap = (a) => { const g = a.db.bank && a.db.bank.at ? a.db.bank.gap || 0 : 0; return g >= 1 ? { t: 'Saíram ' + R(a)(cents(g)) + '. Foi no quê?', tap: () => a.form({ ...Fm.fSpend(a), init: { value: cents(g), day: a.now.d, cat: '', card: false, parts: 1 } }) } : null; };
 export const hoje = (a) => {
   const { db, now, state: s } = a, T0 = now.d, r = R(a), [A, Z] = span(db, [T0]), cols = (Z - A) / 30, T = s.at == null ? now.m : s.at, today = dayItems(db, T0), all = [...lateItems(db, T0), ...today], m = M.money(db, T0);
   const clocked = today.filter(timed).map((i) => ({ i, a: mins(i.time), b: mins(i.time) + i.dur })), live = clocked.filter((q) => !q.i.done), cur = live.find((q) => q.a <= T && q.b > T) || clocked.find((q) => q.a <= T && q.b > T), nxt = clocked.find((q) => q.a > T), hot = cur ? cur.i.id : s.at == null && nxt ? nxt.i.id : null;
@@ -70,9 +71,11 @@ export const hoje = (a) => {
     docs: docs.map((d, k) => ({ name: d.name, when: d.day === T0 ? 'É hoje' : 'Até ' + dayShort(d.day, T0) + (d.day - T0 > 1 ? ', em ' + (d.day - T0) + ' dias' : ''), tap: () => a.form(Fm.fDoc(a, d)), line: lineOf(k, docs.length) })),
     grades: wait.map((e) => ({ t: 'Saiu a nota de ' + e.title + '?', tap: () => a.form(Fm.fGrade(a, e)) })),
     setup: left.length && !db.hideSetup ? todo.map(([t, ok, tap], k) => ({ t, ok, tap, line: lineOf(k, todo.length), ...box(ok, AQUA) })) : null, setupN: todo.length - left.length + ' de ' + todo.length, hideSetup: () => a.put({ hideSetup: true }),
+    gap: linkGap(a),
     backup: bkAge >= 14 && (db.items.length > 5 || db.spends.length > 5) ? { t: db.backup == null ? 'Você ainda não guardou uma cópia dos dados.' : 'Sua última cópia foi há ' + bkAge + ' dias.', tap: () => a.backup() } : null,
   };
 };
+
 
 // ---- faculdade
 export const agenda = (a) => {

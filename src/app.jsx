@@ -7,6 +7,7 @@ import { weekPlan } from './lib/goals.js';
 import { minOf, liteOf } from './lib/body.js';
 import { load, save, flush, wipe, keep, photos, pack, unpack, hashPin, checkPin, fresh } from './lib/store.js';
 import { readBank, sortBank, takeBank } from './lib/bank.js';
+import { merge, absorb, call, since, newKey, cleanUrl } from './lib/link.js';
 import { vibe, AQUA, ROSE, MUTE, on } from './lib/ui.js';
 import * as V1 from './vm.js';
 import * as V2 from './vm2.js';
@@ -42,6 +43,7 @@ class App extends actions(engine(Component)) {
   store() { this.setState({ db: this.db }); save(this.db, () => { if (this.warned) return; this.warned = true; let can = true; try { localStorage.getItem('suica'); } catch { can = false; } this.say(can ? 'Sem espaço para salvar. Guarde uma cópia nos Ajustes e apague fotos.' : 'Aqui não dá para salvar: o que você anotar some ao fechar.'); }); }
   change(p, msg, ui) {
     const prev = this.db, next = { ...prev, ...p };
+    if (next.bank && next.bank === prev.bank) for (const k of ['spends', 'ins']) if (next[k] !== prev[k]) { const had = new Set(prev[k].map((x) => x.id)); next[k] = next[k].map((x) => { const q = had.has(x.id) ? null : absorb(next, { ...x, inn: k === 'ins' }, this.now.d); if (!q) return x; next.bank = q.bank; return { ...x, old: true }; }); }
     // gasto ou entrada de antes do último acerto de saldo já está dentro dele
     if (next.cashAt != null) for (const k of ['spends', 'ins']) if (next[k] !== prev[k]) { const had = new Set(prev[k].map((x) => x.id)); next[k] = next[k].map((x) => (!had.has(x.id) && x.day < next.cashAt ? { ...x, old: true } : x)); }
     this.db = next; this.setState({ sheet: null, text: '', ...(ui || {}) }); this.store(); this.say(msg, prev);
@@ -89,11 +91,27 @@ class App extends actions(engine(Component)) {
     pickFile('', async (f) => {
       const q = unpack(await readText(f)); if (!q) { this.say('Esse arquivo não é uma cópia do Suíça'); return; } const was = this.db;
       try { await photos.clear(); for (const k in q.fotos) await photos.put(k, q.fotos[k]); } catch { /* sem fotos */ }
-      this.db = this.rollover({ ...q.db, setup: true, pin: was.pin, wo: null, backup: this.now.d }, this.now); this.setState({ sheet: null, intro: null, photos: q.fotos, tab: 'hoje' }); this.store(); this.say('Cópia de ' + (q.at ? dayShort(Math.floor((new Date(q.at) - new Date().getTimezoneOffset() * 6e4) / 864e5), this.now.d) : 'outro dia') + ' de volta', was.setup ? was : null);
+      this.db = this.rollover({ ...q.db, setup: true, pin: was.pin, bank: was.bank ? { ...was.bank, rebase: true } : null, wo: null, backup: this.now.d }, this.now); this.setState({ sheet: null, intro: null, photos: q.fotos, tab: 'hoje' }); this.store(); this.say('Cópia de ' + (q.at ? dayShort(Math.floor((new Date(q.at) - new Date().getTimezoneOffset() * 6e4) / 864e5), this.now.d) : 'outro dia') + ' de volta', was.setup ? was : null);
     });
   }
   async erase() { this.awake(false); await wipe(); tries.set({ n: 0, at: 0 }); this.db = fresh(); this.setState({ db: this.db, sheet: null, intro: 0, tab: 'hoje', full: '', locked: false, photos: {}, toast: '', prev: null, restEnd: null }); }
   bank() { pickFile('', async (f) => { const raw = readBank(await readText(f)), l = sortBank(this.db, raw, this.now.d); if (!l.length) { this.say('Não achei lançamentos nesse arquivo. Baixe o extrato em OFX ou CSV.'); return; } this.setState({ sheet: { k: 'bank', list: l, card: !!(this.db.card && raw.bill) } }); }); }
+  // ---- banco ligado
+  linkOpen() { if (TESTE) { this.say('Na versão de teste não dá para ligar o banco. No app instalado, sim.'); return; } if (!this.db.bank) this.put({ bank: { key: newKey() } }); this.setState({ toast: '', prev: null, sheet: { k: 'link' } }); }
+  async copyKey() { try { await navigator.clipboard.writeText(this.db.bank.key); this.say('Código copiado'); } catch { this.say('Segure o dedo no código para copiar'); } }
+  async linkTo(t) { const url = cleanUrl(t); if (!url) { this.say('O endereço termina com workers.dev. Copie ele inteiro.'); return; } this.put({ bank: { ...this.db.bank, url } }); if (await this.sync(true)) this.setState({ sheet: { k: 'link' } }); }
+  linkOff() { this.change({ bank: null }, 'Banco desligado. O que já entrou continua aqui.'); }
+  linkAcc(id) { const b = this.db.bank, off = { ...(b.off || {}) }; if (off[id]) delete off[id]; else off[id] = 1; this.put({ bank: { ...b, off, rebase: true } }); this.sync(true, true); }
+  // sozinho: ao abrir, no máximo a cada hora e meia. O saldo na hora tem limite por mês, então guardo uma parte para quando você tocar
+  async sync(hand, soft) {
+    const b = this.db.bank, t = Date.now(); if (TESTE || !b || !b.url || this.syncing) return false; const age = b.at ? t - b.at : Infinity, used = b.use && b.use.d === this.now.d ? b.use.n : 0;
+    if (!hand && (age < 54e5 || (b.tryAt && t - b.tryAt < 6e5) || navigator.onLine === false)) return false; if (hand && !soft && b.at && age < 6e4 && !b.err) { this.say('Acabei de atualizar'); return false; }
+    this.syncing = true; this.setState({ syncing: true }); const now = used < (hand ? 6 : 4), q = await call(b, since(this.db, this.now.d), now); this.syncing = false; const cur = this.db.bank; if (!cur || cur.url !== b.url) { this.setState({ syncing: false }); return false; }
+    const use = { d: this.now.d, n: used + (now ? 1 : 0) };
+    if (q.err) { this.put({ bank: { ...cur, err: q.err, soft: !!q.soft, tryAt: t, use } }); this.setState({ syncing: false }); if (hand) this.say(q.err); return false; }
+    const m = merge(this.db, q.data, this.now.d, t); this.db = { ...m.db, bank: { ...m.db.bank, tryAt: t, use } }; this.setState({ syncing: false }); this.store(); const n = m.news.out, i = m.news.inn;
+    if (!b.at) this.say('Banco ligado'); else if (n || i) this.say([n ? n + (n > 1 ? ' gastos novos' : ' gasto novo') : '', i ? i + (i > 1 ? ' entradas novas' : ' entrada nova') : ''].filter(Boolean).join(' e ') + ' do banco'); else if (hand) this.say('Tudo em dia'); return true;
+  }
   takeBank(l, card) { const n = l.filter((x) => x.on).length; this.change(takeBank(this.db, l, card), n + (n > 1 ? ' lançamentos salvos' : ' lançamento salvo')); }
   photo(k) {
     pickFile('image/*', async (f) => {
@@ -110,9 +128,9 @@ class App extends actions(engine(Component)) {
   newPin = async (n) => { const pin = await hashPin(n); this.put({ pin }); this.setState({ newPin: false }); this.say('Senha ligada'); };
 
   componentDidMount() {
-    window.suica = this; this.pxMount(); this.beat(); photos.all().then((p) => this.setState({ photos: p })).catch(() => {}); keep().then((kept) => this.setState({ kept }));
+    window.suica = this; this.pxMount(); this.beat(); photos.all().then((p) => this.setState({ photos: p })).catch(() => {}); keep().then((kept) => this.setState({ kept })); setTimeout(() => this.sync(), 1600);
     if (this.props.from === 'copia') this.say('Voltei da cópia automática mais recente'); if (this.props.from === 'perdido') this.say('Os dados salvos não abriram. Restaure sua última cópia.');
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { flush(); this.awayAt = Date.now(); if (this.db.pin && !this.state.locked) this.setState({ cover: true }); } else { const long = this.db.pin && this.awayAt && Date.now() - this.awayAt > 60000; this.setState({ cover: false, ...(long ? { locked: true, sheet: null } : {}) }); this.pulse(); this.beat(); if (this.db.wo || this.db.timer.end) this.awake(true); } });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { flush(); this.awayAt = Date.now(); if (this.db.pin && !this.state.locked) this.setState({ cover: true }); } else { const long = this.db.pin && this.awayAt && Date.now() - this.awayAt > 60000; this.setState({ cover: false, ...(long ? { locked: true, sheet: null } : {}) }); this.pulse(); this.beat(); this.sync(); if (this.db.wo || this.db.timer.end) this.awake(true); } });
     addEventListener('pagehide', flush);
     // teclado aberto: a folha sobe junto e o campo continua à vista
     const vv = window.visualViewport; if (vv) { const fit = () => { const k = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', (k > 80 ? k : 0) + 'px'); }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }

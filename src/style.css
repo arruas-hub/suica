@@ -94,3 +94,5 @@ body{font:400 16px/1.4 'Geist',system-ui,sans-serif;color:#F1F4F3}
 @media(max-height:700px){.fb{gap:10px}.fb .b{min-height:48px}.kp button{height:56px}.pin{gap:12px}}
 @media(max-width:359px){.box2 b{font-size:17px}.mn{gap:9px;padding-left:12px}}
 @media(max-width:374px){.nav{padding-left:6px;padding-right:8px;font-size:12px;letter-spacing:-.2px}.nav>button{min-width:42px}}
+
+.box .stp3{gap:10px}.stp3{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;padding-top:14px;border-top:1px solid #3A4248}.stp3>b{font-size:18px;line-height:1.35}a.b,a.b:visited{color:#F1F4F3}a.b{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;box-sizing:border-box}.key{display:block;padding:12px;border-radius:10px;background:#0D1012;font-size:15px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
